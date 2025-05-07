@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Drive Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+</head>
+<body>
+    <h1 class="text-center">File Viewer</h1>
+
+    <div class="container my-4">
+        <a class="nav-link" href="/" style="text-decoration:none;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-left" viewBox="0 0 16 16">
+                <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8"/>
+            </svg>
+        </a>
+
+        <div class="d-flex justify-content-center mb-3">
+            <form action="/api/update_emails" method="post"  id="emailForm" enctype="multipart/form-data">
+                <input type="email" name="file" id="emailId" class="form-control" required>
+                
+                <!-- Dropdown to select the provider -->
+                <select id="providerSelect" class="form-control" required>
+                    <option value="" disabled selected>Select Provider</option>
+                    <option value="google">Google Drive</option>
+                    <option value="dropbox">Dropbox</option>
+                </select>
+
+                <button type="submit" class="btn btn-success" >Add Email</button>
+            </form>
+            <button class="btn btn-primary" onclick="postEmails()">Done</button>
+        </div>
+
+        <table class="table table-striped">
+            <thead>
+                <tr>
+                    <th>File Name</th>
+                </tr>
+            </thead>
+            <tbody id="emailList"></tbody>
+        </table>
+
+        <script>
+            let providerS = '';
+            let emails = [];
+            window.onload = function(){
+                fetchEmails();
+            }
+            document.getElementById("emailForm").addEventListener("submit", function(event) {
+            event.preventDefault(); 
+            addEmail();
+        });
+
+            // Modified function to include the provider
+            function addEmail(){
+                 
+                const emailObj = document.getElementById("emailId");
+                const providerSelect = document.getElementById("providerSelect");
+                const email = emailObj.value;
+                const provider = providerSelect.value.trim(); // Get the selected provider
+                console.log(`provider: ${provider}`);
+                providerS = provider;
+                if (email && provider) {
+                    // Sending POST request to backend to store the email and provider
+                    fetch('/api/update_emails', {
+                        method: 'POST',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: email, provider: provider }), // Send provider with email
+                    })
+                    .then(response => response.json())  
+                    .then(data => {
+                        console.log('Start');
+
+// Stop everything (simulate) for 3 seconds
+                   
+
+                    console.log('End');
+
+                        if (data.message === 'Email added successfully') {
+                            // After the email is updated, fetch the latest emails
+                            fetchEmails();
+                            emailObj.value = ''; // Clear the email input field
+                            window.location.reload();
+                        } else {
+                            console.error('Error:', data.message);
+                            alert('Failed to add email');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('An error occurred while adding the email');
+                    });
+                } else {
+                    alert("Please enter a valid email and select a provider!");
+                }
+            }
+       function fetchEmails(){
+        let emailData = []; 
+        
+        fetch('/api/get_emails')
+        .then(response => {
+        console.log("Response status:", response.status);
+        return response.json(); // Convert response to JSON
+    })
+    .then(buckets => {
+        console.log("Buckets received:", buckets);
+        
+        
+           if (buckets.length > 0){
+           console.log("bucket found");
+           const emailData = buckets
+    .filter(bucket => !bucket.authorized)  // Only select buckets that are not authorized
+    .map(bucket => {
+        console.log(`Bucket: ${bucket}`);
+        const creds = bucket.creds;
+        const authUrl = bucket.authUrl;
+        return { email: creds, authUrl: authUrl };  // Create an object with the required fields
+    });
+    console.log(emailData);
+           updateEmailList(emailData);
+           }
+    }).catch(error=>{
+        console.error("Error fetching the emails: ", error);
+    });
+    }
+
+
+
+
+            function updateEmailList(email){
+        const emailList = document.getElementById("emailList");
+        emailList.innerHTML = '';
+        console.log(email);
+
+        email.forEach((email,index)=>{
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            const a = document.createElement('a');
+            a.href = email.authUrl;
+            a.textContent = email.email;
+            console.log(providerS);
+            if(providerS){
+                switch(providerS){
+                    case 'google': 
+                        a.style.background = "linear-gradient(90deg, #FBBC05, #34A853, #4285F4, #EA4335)";
+                        a.style.webkitBackgroundClip = "text"; // For Safari and Chrome
+                        a.style.backgroundClip = "text";         // Standard property (if supported)
+                        a.style.webkitTextFillColor = "transparent";
+                        a.style.color = "transparent";   
+                    break;
+                    case 'dropbox':
+                        a.style.color = '#0061FF';
+                        break;      
+                }
+            }
+            td.appendChild(a);
+        
+            tr.appendChild(td);
+            emailList.appendChild(tr);
+        });
+    }
+    
+            function postEmails(){
+                const emailQuery = encodeURIComponent(emails.join(','));
+                fetch(`/submit_emails?emails=${emailQuery}`, {
+                    method: 'GET',
+                    credentials: 'include',
+                })
+                .then(response => response.json())
+                .then(authUrls => {
+                    const tableId = document.getElementById("emailList");
+                    const tdElements = tableId.getElementsByTagName("td");
+
+                    emails.forEach(email => {
+                        const authUrl = authUrls.find(url => url.email === email)?.authUrl;
+
+                        if (authUrl) {
+                            Array.from(tdElements).forEach((td) => {
+                                if (td.textContent === email) {
+                                    const a = document.createElement('a');
+                                    a.href = authUrl;
+                                    a.target = "_blank";
+                                    a.textContent = email; 
+                                    td.innerHTML = ''; 
+                                    td.appendChild(a);
+                                }
+                            });
+                        }
+                    });
+                })
+                .catch(error => {
+                    console.error("Error: ", error);
+                });
+            }
+        </script>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-MrcW6ZMFYlzcLA8Nl+NtUVF0sA7MsXsP1UyJoMp4YLEuNSfAP+JcXn/tWtIaxVXM" crossorigin="anonymous"></script>
+</body>
+</html>
