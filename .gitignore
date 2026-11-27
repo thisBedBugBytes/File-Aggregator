@@ -1,2 +1,5 @@
 .env #api keys
 firebase_key.json
+
+uploads/*
+!uploads/.gitkeep

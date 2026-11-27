@@ -51,6 +51,16 @@ This project was built with SOLID principles as a core constraint — it was the
 
 ---
 
+## Project structure
+
+- `routes` — Express API endpoints.
+- `controllers` — Authentication controller logic.
+- `services` — Google Drive and Dropbox storage integrations.
+- `tokens` — OAuth token collection, refresh, and management.
+- `files` — File and chunk handling.
+- `scripts` — Firebase setup, authentication, and metadata helpers.
+- `views` — EJS pages rendered by the app.
+
 ## Related repos
 
 - Android app: *[https://github.com/thisBedBugBytes/File-Aggregator-Mobile]*
@@ -67,7 +77,7 @@ You'll need to set up credentials for:
 - Pinecone API key + index
 - Telegram bot token (via BotFather)
 
-Create a `.env` file with these values (see `.env.example` — *add this*). Then:
+Create a `.env` file with these values (see `.env.example`). Then:
 
 ```bash
 npm install
